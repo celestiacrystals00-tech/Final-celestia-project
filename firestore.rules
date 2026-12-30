@@ -1,0 +1,388 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'celestia.crystals00@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAdminAccount(data) {
+      return data is map
+        && data.keys().hasAll(['email', 'name', 'role', 'updatedAt'])
+        && data.keys().hasOnly(['email', 'name', 'role', 'updatedAt'])
+        && data.email is string && data.email.size() <= 120
+        && data.name is string && data.name.size() <= 80
+        && data.role == 'admin'
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data is map
+        && data.keys().hasAll([
+          'storeName', 'currency', 'defaultCurrency', 'usdToDzdRate',
+          'siteImages', 'intro', 'whatsappNumber', 'whatsappDisplay',
+          'instagramUrl', 'facebookUrl', 'messengerUrl', 'contactEmail',
+          'maxQty', 'updatedAtMs', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'storeName', 'currency', 'defaultCurrency', 'usdToDzdRate',
+          'siteImages', 'intro', 'whatsappNumber', 'whatsappDisplay',
+          'instagramUrl', 'facebookUrl', 'messengerUrl', 'contactEmail',
+          'maxQty', 'updatedAtMs', 'updatedAt'
+        ])
+        && data.storeName is string && data.storeName.size() <= 80
+        && data.currency in ['DZD', 'USD']
+        && data.defaultCurrency in ['DZD', 'USD']
+        && data.usdToDzdRate is number && data.usdToDzdRate >= 1 && data.usdToDzdRate <= 10000
+        && data.siteImages is map
+        && data.intro is map
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 30
+        && data.whatsappDisplay is string && data.whatsappDisplay.size() <= 40
+        && data.instagramUrl is string && data.instagramUrl.size() <= 300
+        && data.facebookUrl is string && data.facebookUrl.size() <= 300
+        && data.messengerUrl is string && data.messengerUrl.size() <= 300
+        && data.contactEmail is string && data.contactEmail.size() <= 120
+        && data.maxQty is int && data.maxQty >= 1 && data.maxQty <= 99
+        && data.updatedAtMs is int && data.updatedAtMs >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreContent(data) {
+      return data is map
+        && data.keys().hasAll(['overrides', 'updatedAtMs', 'updatedAt'])
+        && data.keys().hasOnly(['overrides', 'updatedAtMs', 'updatedAt'])
+        && data.overrides is map
+        && data.updatedAtMs is int && data.updatedAtMs >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGame(data) {
+      return data is map
+        && data.keys().hasAll([
+          'slug', 'name', 'nameAr', 'category', 'image', 'featured', 'popular',
+          'visible', 'displayOrder', 'currency', 'tagline', 'description',
+          'accountLabel', 'accountPlaceholder', 'accountHint', 'aliases', 'packages',
+          'updatedAtMs', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'name', 'nameAr', 'category', 'image', 'featured', 'popular',
+          'visible', 'displayOrder', 'currency', 'tagline', 'description',
+          'accountLabel', 'accountPlaceholder', 'accountHint', 'aliases', 'packages',
+          'server', 'platform', 'note', 'packageNote', 'updatedAtMs', 'updatedAt'
+        ])
+        && data.slug is string && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.nameAr is string && data.nameAr.size() <= 120
+        && data.category is string && data.category.size() <= 40
+        && data.image is string && data.image.size() <= 500
+        && data.featured is bool
+        && data.popular is bool
+        && data.visible is bool
+        && data.displayOrder is int
+        && data.currency is map
+        && data.tagline is map
+        && data.description is map
+        && data.accountLabel is map
+        && data.accountPlaceholder is map
+        && data.accountHint is map
+        && data.aliases is list && data.aliases.size() <= 30
+        && data.packages is list && data.packages.size() <= 50
+        && data.updatedAtMs is int && data.updatedAtMs >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBanner(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'image', 'title', 'subtitle', 'destination', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'image', 'title', 'subtitle', 'destination', 'updatedAtMs', 'updatedAt'])
+        && data.id is string && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.image is string && data.image.size() <= 500
+        && data.title is map
+        && data.subtitle is map
+        && data.destination is string && data.destination.size() <= 200
+        && (!('updatedAtMs' in data) || (data.updatedAtMs is int && data.updatedAtMs >= 0))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOffer(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'gameSlug', 'packageId', 'title', 'detail', 'salePriceDzd', 'regularPriceDzd', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'gameSlug', 'packageId', 'title', 'detail', 'salePriceDzd', 'regularPriceDzd', 'updatedAtMs', 'updatedAt'])
+        && data.id is string && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.gameSlug is string && data.gameSlug.size() <= 100
+        && data.packageId is string && data.packageId.size() <= 128
+        && data.title is map
+        && data.detail is map
+        && data.salePriceDzd is number && data.salePriceDzd > 0
+        && (data.regularPriceDzd == null || data.regularPriceDzd is number)
+        && (!('updatedAtMs' in data) || (data.updatedAtMs is int && data.updatedAtMs >= 0))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentMethod(data) {
+      return data is map
+        && data.keys().hasAll(['method', 'accountDetails', 'instructions', 'editable', 'updatedAt'])
+        && data.keys().hasOnly(['method', 'firstName', 'lastName', 'accountDetails', 'instructions', 'editable', 'updatedAtMs', 'updatedAt'])
+        && data.method in ['baridimob', 'ccp', 'binance']
+        && (!('firstName' in data) || (data.firstName is string && data.firstName.size() <= 80))
+        && (!('lastName' in data) || (data.lastName is string && data.lastName.size() <= 80))
+        && data.accountDetails is string && data.accountDetails.size() <= 200
+        && data.instructions is string && data.instructions.size() <= 500
+        && data.editable is bool
+        && (!('updatedAtMs' in data) || (data.updatedAtMs is int && data.updatedAtMs >= 0))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaAsset(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'url', 'name', 'mimeType', 'dataUrl', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'url', 'name', 'mimeType', 'dataUrl', 'updatedAt'])
+        && data.id is string && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.url is string && data.url.size() <= 300
+        && data.name is string && data.name.size() <= 120
+        && data.mimeType is string && data.mimeType.size() <= 40
+        && data.dataUrl is string && data.dataUrl.size() <= 750000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'rating', 'comment', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'rating', 'comment', 'name', 'orderReference', 'status', 'photos', 'createdAt', 'updatedAtMs', 'updatedAt'])
+        && data.id is string && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() <= 1000
+        && (!('name' in data) || data.name == null || (data.name is string && data.name.size() <= 80))
+        && (!('orderReference' in data) || data.orderReference == null || (data.orderReference is string && data.orderReference.size() <= 40))
+        && data.status in ['approved', 'pending', 'rejected']
+        && (!('photos' in data) || (data.photos is list && data.photos.size() <= 5 && (data.photos.size() == 0 || data.photos[0] is map)))
+        && data.createdAt is string && data.createdAt.size() <= 60
+        && (!('updatedAtMs' in data) || (data.updatedAtMs is int && data.updatedAtMs >= 0))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCatalogMeta(data) {
+      return data is map
+        && data.keys().hasAll([
+          'settingsUpdatedAtMs', 'contentUpdatedAtMs', 'gamesUpdatedAtMs',
+          'bannersUpdatedAtMs', 'offersUpdatedAtMs', 'paymentMethodsUpdatedAtMs',
+          'reviewsUpdatedAtMs', 'deletedGameSlugs', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'settingsUpdatedAtMs', 'contentUpdatedAtMs', 'gamesUpdatedAtMs',
+          'bannersUpdatedAtMs', 'offersUpdatedAtMs', 'paymentMethodsUpdatedAtMs',
+          'reviewsUpdatedAtMs', 'deletedGameSlugs', 'updatedAt'
+        ])
+        && data.settingsUpdatedAtMs is int && data.settingsUpdatedAtMs >= 0
+        && data.contentUpdatedAtMs is int && data.contentUpdatedAtMs >= 0
+        && data.gamesUpdatedAtMs is int && data.gamesUpdatedAtMs >= 0
+        && data.bannersUpdatedAtMs is int && data.bannersUpdatedAtMs >= 0
+        && data.offersUpdatedAtMs is int && data.offersUpdatedAtMs >= 0
+        && data.paymentMethodsUpdatedAtMs is int && data.paymentMethodsUpdatedAtMs >= 0
+        && data.reviewsUpdatedAtMs is int && data.reviewsUpdatedAtMs >= 0
+        && data.deletedGameSlugs is list && data.deletedGameSlugs.size() <= 100
+        && (data.deletedGameSlugs.size() == 0 || (data.deletedGameSlugs[0] is string && data.deletedGameSlugs[0].size() <= 100))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data is map
+        && data.keys().hasAll(['reference', 'status', 'customerName', 'currency', 'knownSubtotalDzd', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'reference', 'customerName', 'customerPhone', 'customerEmail', 'customerLanguage',
+          'currency', 'exchangeRate', 'items', 'knownSubtotalDzd', 'requestedTotalDzd',
+          'knownSubtotalUsd', 'requestedTotalUsd', 'unpricedCount', 'paymentMethod',
+          'paymentTime', 'hasPaymentProof', 'paymentProofFileName', 'note',
+          'rejectionReason', 'status', 'createdAt', 'statusHistory', 'updatedAt'
+        ])
+        && data.reference is string && data.reference.size() <= 40 && data.reference.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.status in ['pending', 'accepted', 'processing', 'completed', 'rejected']
+        && data.customerName is string && data.customerName.size() <= 80
+        && data.currency in ['DZD', 'USD']
+        && data.knownSubtotalDzd is number && data.knownSubtotalDzd >= 0
+        && (!('items' in data) || (data.items is list && data.items.size() <= 50))
+        && (!('statusHistory' in data) || (data.statusHistory is list && data.statusHistory.size() <= 30))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminNotification(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'type', 'title', 'titleAr', 'body', 'bodyAr', 'read', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'type', 'title', 'titleAr', 'body', 'bodyAr', 'read', 'orderReference', 'supportTicketId', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.type in ['order', 'review', 'support', 'system']
+        && data.title is string && data.title.size() <= 200
+        && data.titleAr is string && data.titleAr.size() <= 200
+        && data.body is string && data.body.size() <= 500
+        && data.bodyAr is string && data.bodyAr.size() <= 500
+        && data.read is bool
+        && (!('orderReference' in data) || data.orderReference == null || (data.orderReference is string && data.orderReference.size() <= 40))
+        && (!('supportTicketId' in data) || data.supportTicketId == null || (data.supportTicketId is string && data.supportTicketId.size() <= 128))
+        && data.createdAt is string && data.createdAt.size() <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportMessage(data) {
+      return data is map
+        && data.keys().hasAll([
+          'id', 'reference', 'customerName', 'customerEmail', 'category',
+          'subject', 'message', 'status', 'attachments', 'replies', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'reference', 'customerName', 'customerEmail', 'customerLanguage',
+          'category', 'subject', 'orderReference', 'message', 'status',
+          'attachments', 'replies', 'createdAt', 'updatedAtIso', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.reference is string && data.reference.size() <= 40 && data.reference.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 80
+        && data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 120
+        && (!('customerLanguage' in data) || data.customerLanguage in ['en', 'ar'])
+        && data.category in ['bug', 'payment', 'order', 'technical', 'general']
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 160
+        && (!('orderReference' in data) || data.orderReference == null || (data.orderReference is string && data.orderReference.size() <= 40))
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 4000
+        && data.status in ['unread', 'read', 'pending', 'resolved']
+        && data.attachments is list && data.attachments.size() <= 6
+        && data.replies is list && data.replies.size() <= 50
+        && data.createdAt is string && data.createdAt.size() <= 60
+        && (!('updatedAtIso' in data) || (data.updatedAtIso is string && data.updatedAtIso.size() <= 60))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSupportAttachment(data) {
+      return data is map
+        && data.keys().hasAll(['id', 'ticketId', 'fileName', 'mimeType', 'dataUrl', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ticketId', 'fileName', 'mimeType', 'dataUrl', 'updatedAt'])
+        && data.id is string && data.id.size() <= 128 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ticketId is string && data.ticketId.size() <= 128 && data.ticketId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.fileName is string && data.fileName.size() <= 120
+        && data.mimeType is string && data.mimeType.size() <= 40
+        && data.dataUrl is string && data.dataUrl.size() <= 750000
+        && data.updatedAt is timestamp;
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow create, update: if isAdmin() && isValidId(userId) && isValidAdminAccount(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /store_settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'main';
+      allow create, update: if isAdmin() && isValidId(settingId) && settingId == 'main' && isValidStoreSettings(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /store_content/{contentId} {
+      allow get: if isValidId(contentId) && contentId == 'main';
+      allow create, update: if isAdmin() && isValidId(contentId) && contentId == 'main' && isValidStoreContent(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /catalog_meta/{metaId} {
+      allow get: if isValidId(metaId) && metaId == 'main';
+      allow create, update: if isAdmin() && isValidId(metaId) && metaId == 'main' && isValidCatalogMeta(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /games/{gameSlug} {
+      allow get: if isValidId(gameSlug);
+      allow list: if isAdmin() || (request.query.limit != null && request.query.limit <= 100);
+      allow create: if isAdmin() && isValidId(gameSlug) && isValidGame(incoming()) && incoming().slug == gameSlug && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(gameSlug) && isValidGame(incoming()) && incoming().slug == gameSlug && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(gameSlug);
+    }
+
+    match /banners/{bannerId} {
+      allow get: if isValidId(bannerId);
+      allow list: if isAdmin() || (request.query.limit != null && request.query.limit <= 50);
+      allow create, update: if isAdmin() && isValidId(bannerId) && isValidBanner(incoming()) && incoming().id == bannerId && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(bannerId);
+    }
+
+    match /offers/{offerId} {
+      allow get: if isValidId(offerId);
+      allow list: if isAdmin() || (request.query.limit != null && request.query.limit <= 100);
+      allow create, update: if isAdmin() && isValidId(offerId) && isValidOffer(incoming()) && incoming().id == offerId && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(offerId);
+    }
+
+    match /payment_methods/{methodId} {
+      allow get: if isValidId(methodId);
+      allow list: if isAdmin() || (request.query.limit != null && request.query.limit <= 20);
+      allow create, update: if isAdmin() && isValidId(methodId) && isValidPaymentMethod(incoming()) && incoming().method == methodId && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /media_assets/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if isAdmin() || (request.query.limit != null && request.query.limit <= 50);
+      allow create, update: if isAdmin() && isValidId(mediaId) && isValidMediaAsset(incoming()) && incoming().id == mediaId && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(mediaId);
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (resource.data.status == 'approved' || isAdmin());
+      allow list: if resource.data.status == 'approved' || isAdmin();
+      allow create, update: if isAdmin() && isValidId(reviewId) && isValidReview(incoming()) && incoming().id == reviewId && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    match /orders/{reference} {
+      allow get: if isValidId(reference) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(reference) && isValidOrder(incoming()) && incoming().reference == reference && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(reference);
+    }
+
+    match /admin_notifications/{notifId} {
+      allow get: if isValidId(notifId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(notifId) && isValidAdminNotification(incoming()) && incoming().id == notifId && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(notifId);
+    }
+
+    match /support_messages/{messageId} {
+      allow get: if isValidId(messageId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(messageId) && isValidSupportMessage(incoming()) && incoming().id == messageId && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(messageId) && isValidSupportMessage(incoming()) && incoming().id == messageId && incoming().createdAt == existing().createdAt && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+
+    match /support_attachments/{attachmentId} {
+      allow get: if isValidId(attachmentId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(attachmentId) && isValidSupportAttachment(incoming()) && incoming().id == attachmentId && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(attachmentId);
+    }
+  }
+}

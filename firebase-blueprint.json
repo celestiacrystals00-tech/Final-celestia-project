@@ -1,0 +1,334 @@
+{
+  "entities": {
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Authorized Google administrator profile metadata",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "maxLength": 20
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "name", "role", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global Celestia store configuration, currency rate, homepage showcase images, and intro settings",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "maxLength": 80 },
+        "currency": { "type": "string", "enum": ["DZD", "USD"], "maxLength": 10 },
+        "defaultCurrency": { "type": "string", "enum": ["DZD", "USD"], "maxLength": 10 },
+        "usdToDzdRate": { "type": "number" },
+        "siteImages": { "type": "object" },
+        "intro": { "type": "object" },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "whatsappDisplay": { "type": "string", "maxLength": 40 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "messengerUrl": { "type": "string", "maxLength": 300 },
+        "contactEmail": { "type": "string", "maxLength": 120 },
+        "maxQty": { "type": "integer" },
+        "updatedAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeName",
+        "currency",
+        "defaultCurrency",
+        "usdToDzdRate",
+        "siteImages",
+        "intro",
+        "maxQty",
+        "updatedAtMs",
+        "updatedAt"
+      ]
+    },
+    "StoreContent": {
+      "title": "StoreContent",
+      "description": "Bilingual homepage text overrides and section visibility flags",
+      "type": "object",
+      "properties": {
+        "overrides": { "type": "object" },
+        "updatedAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["overrides", "updatedAtMs", "updatedAt"]
+    },
+    "GameCatalogItem": {
+      "title": "GameCatalogItem",
+      "description": "Game top-up catalog entry with bilingual labels, cover image, and packages",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 100, "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "nameAr": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 40 },
+        "image": { "type": "string", "maxLength": 500 },
+        "featured": { "type": "boolean" },
+        "popular": { "type": "boolean" },
+        "visible": { "type": "boolean" },
+        "displayOrder": { "type": "integer" },
+        "currency": { "type": "object" },
+        "tagline": { "type": "object" },
+        "description": { "type": "object" },
+        "accountLabel": { "type": "object" },
+        "accountPlaceholder": { "type": "object" },
+        "accountHint": { "type": "object" },
+        "aliases": { "type": "array" },
+        "packages": { "type": "array" },
+        "updatedAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "name", "nameAr", "category", "image", "visible", "displayOrder", "packages", "updatedAt"]
+    },
+    "StoreBanner": {
+      "title": "StoreBanner",
+      "description": "Promotional homepage banner",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "image": { "type": "string", "maxLength": 500 },
+        "title": { "type": "object" },
+        "subtitle": { "type": "object" },
+        "destination": { "type": "string", "maxLength": 200 },
+        "updatedAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "image", "title", "updatedAt"]
+    },
+    "StoreOffer": {
+      "title": "StoreOffer",
+      "description": "Discount offer linked to a game package",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "gameSlug": { "type": "string", "maxLength": 100 },
+        "packageId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "object" },
+        "detail": { "type": "object" },
+        "salePriceDzd": { "type": "number" },
+        "regularPriceDzd": { "type": "number" },
+        "updatedAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "gameSlug", "packageId", "title", "detail", "salePriceDzd", "updatedAt"]
+    },
+    "PaymentMethod": {
+      "title": "PaymentMethod",
+      "description": "Configured customer payment method account details and instructions",
+      "type": "object",
+      "properties": {
+        "method": { "type": "string", "enum": ["baridimob", "ccp", "binance"], "maxLength": 20 },
+        "firstName": { "type": "string", "maxLength": 80 },
+        "lastName": { "type": "string", "maxLength": 80 },
+        "accountDetails": { "type": "string", "maxLength": 200 },
+        "instructions": { "type": "string", "maxLength": 500 },
+        "editable": { "type": "boolean" },
+        "updatedAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["method", "accountDetails", "instructions", "editable", "updatedAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Compressed permanent image asset synced to survive ephemeral container restarts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "url": { "type": "string", "maxLength": 300 },
+        "name": { "type": "string", "maxLength": 120 },
+        "mimeType": { "type": "string", "maxLength": 40 },
+        "dataUrl": { "type": "string", "maxLength": 750000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "url", "name", "mimeType", "dataUrl", "updatedAt"]
+    },
+    "ReviewRecord": {
+      "title": "ReviewRecord",
+      "description": "Customer review record mirrored for admin backup",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "rating": { "type": "integer" },
+        "comment": { "type": "string", "maxLength": 1000 },
+        "name": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["approved", "pending", "rejected"], "maxLength": 20 },
+        "photos": { "type": "array", "description": "Optional top-up proof photos (max 5)" },
+        "createdAt": { "type": "string", "maxLength": 60 },
+        "updatedAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "rating", "comment", "status", "createdAt", "updatedAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Order record mirrored privately for admin persistence across restarts",
+      "type": "object",
+      "properties": {
+        "reference": { "type": "string", "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "processing", "completed", "rejected"], "maxLength": 20 },
+        "customerName": { "type": "string", "maxLength": 80 },
+        "currency": { "type": "string", "enum": ["DZD", "USD"], "maxLength": 10 },
+        "knownSubtotalDzd": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reference", "status", "customerName", "currency", "knownSubtotalDzd", "updatedAt"]
+    },
+    "AdminNotification": {
+      "title": "AdminNotification",
+      "description": "Admin dashboard notification record synced across restarts",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["order", "review", "support", "system"], "maxLength": 20 },
+        "title": { "type": "string", "maxLength": 200 },
+        "titleAr": { "type": "string", "maxLength": 200 },
+        "body": { "type": "string", "maxLength": 500 },
+        "bodyAr": { "type": "string", "maxLength": 500 },
+        "supportTicketId": { "type": "string", "maxLength": 128 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "title", "titleAr", "body", "bodyAr", "read", "createdAt", "updatedAt"]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Admin-private customer support inquiry and full conversation history",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reference": { "type": "string", "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 80 },
+        "customerEmail": { "type": "string", "format": "email", "maxLength": 120 },
+        "customerLanguage": { "type": "string", "enum": ["en", "ar"], "maxLength": 5 },
+        "category": { "type": "string", "enum": ["bug", "payment", "order", "technical", "general"], "maxLength": 24 },
+        "subject": { "type": "string", "maxLength": 160 },
+        "orderReference": { "type": "string", "maxLength": 40 },
+        "message": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["unread", "read", "pending", "resolved"], "maxLength": 20 },
+        "attachments": { "type": "array" },
+        "replies": { "type": "array" },
+        "createdAt": { "type": "string", "maxLength": 60 },
+        "updatedAtIso": { "type": "string", "maxLength": 60 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reference", "customerName", "customerEmail", "category", "subject", "message", "status", "attachments", "replies", "createdAt", "updatedAt"]
+    },
+    "SupportAttachment": {
+      "title": "SupportAttachment",
+      "description": "Admin-private compressed customer support screenshot attachment backup",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ticketId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "maxLength": 120 },
+        "mimeType": { "type": "string", "maxLength": 40 },
+        "dataUrl": { "type": "string", "maxLength": 750000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ticketId", "fileName", "mimeType", "dataUrl", "updatedAt"]
+    },
+    "CatalogMeta": {
+      "title": "CatalogMeta",
+      "description": "Independent per-section persistence timestamps and deleted game tombstones",
+      "type": "object",
+      "properties": {
+        "settingsUpdatedAtMs": { "type": "integer" },
+        "contentUpdatedAtMs": { "type": "integer" },
+        "gamesUpdatedAtMs": { "type": "integer" },
+        "bannersUpdatedAtMs": { "type": "integer" },
+        "offersUpdatedAtMs": { "type": "integer" },
+        "paymentMethodsUpdatedAtMs": { "type": "integer" },
+        "reviewsUpdatedAtMs": { "type": "integer" },
+        "deletedGameSlugs": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "settingsUpdatedAtMs",
+        "contentUpdatedAtMs",
+        "gamesUpdatedAtMs",
+        "bannersUpdatedAtMs",
+        "offersUpdatedAtMs",
+        "paymentMethodsUpdatedAtMs",
+        "reviewsUpdatedAtMs",
+        "deletedGameSlugs",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Authorized admin accounts"
+    },
+    "/store_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Store settings, currency exchange rate, siteImages, and intro configuration"
+    },
+    "/store_content/{contentId}": {
+      "schema": { "$ref": "#/entities/StoreContent" },
+      "description": "Homepage text overrides and section visibility"
+    },
+    "/games/{gameSlug}": {
+      "schema": { "$ref": "#/entities/GameCatalogItem" },
+      "description": "Game top-up catalog entries and packages"
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/StoreBanner" },
+      "description": "Promotional homepage banners"
+    },
+    "/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/StoreOffer" },
+      "description": "Discount offers"
+    },
+    "/payment_methods/{methodId}": {
+      "schema": { "$ref": "#/entities/PaymentMethod" },
+      "description": "Payment method account details and instructions"
+    },
+    "/media_assets/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Permanent compressed image assets"
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ReviewRecord" },
+      "description": "Customer reviews"
+    },
+    "/orders/{reference}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Admin-private customer order records"
+    },
+    "/admin_notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AdminNotification" },
+      "description": "Admin-only notifications feed"
+    },
+    "/support_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "Admin-private customer support inquiries and reply threads"
+    },
+    "/support_attachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/SupportAttachment" },
+      "description": "Admin-private customer support screenshot backups"
+    },
+    "/catalog_meta/{metaId}": {
+      "schema": { "$ref": "#/entities/CatalogMeta" },
+      "description": "Per-section cloud timestamps and deletion tombstones for permanent catalog sync"
+    }
+  }
+}

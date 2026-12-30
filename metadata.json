@@ -1,0 +1,6 @@
+{
+  "name": "Celestia Store",
+  "description": "Shop mobile game top-ups in Algeria with Celestia Store.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
